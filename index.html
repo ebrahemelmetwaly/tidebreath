@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tidebreath — steer a submarine with your breath</title>
+<link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>TIDEBREATH</h1>
+    <p>Steer a submarine with your breath. Inhale to rise, exhale to sink.</p>
+  </div>
+  <div class="hud" aria-label="Game status">
+    <div><span class="hud-label">Score</span><strong id="hudScore">0</strong></div>
+    <div><span class="hud-label">Time</span><strong id="hudTime">90</strong></div>
+    <div><span class="hud-label">Shields</span><strong id="hudShields">●●●</strong></div>
+    <div><span class="hud-label">Combo</span><strong id="hudCombo">×1</strong></div>
+    <div class="sonar-wrap"><span class="hud-label">Sonar</span>
+      <div class="sonar-bar"><div id="sonarFill"></div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="stage-wrap">
+    <canvas id="stage" width="1280" height="720" aria-label="Tidebreath game scene"></canvas>
+    <div id="banner" class="banner hidden" aria-live="polite"></div>
+
+    <div id="panelHome" class="panel">
+      <h2>Your breath is the controller</h2>
+      <p class="pitch">No keyboard, no mouse. Sit back so your head, shoulders and chest are in
+      view, breathe slowly, and guide the submarine through glowing rings. Calm breathing
+      clears the water and charges your sonar. Fast breathing makes the current rough.</p>
+      <ul class="rules">
+        <li><strong>Inhale</strong> — the submarine rises</li>
+        <li><strong>Exhale</strong> — the submarine sinks</li>
+        <li>Pass through rings, collect pearls, avoid jellyfish</li>
+        <li>90 seconds, 3 shields, sonar fires itself when you stay calm</li>
+      </ul>
+      <label class="consent">
+        <input type="checkbox" id="consentBox" />
+        <span>I understand the camera is used only while I play, frames are measured on this
+        computer by the Presage SmartSpectra SDK, nothing is recorded or uploaded by this app,
+        and this is a game — not a medical device.</span>
+      </label>
+      <div class="actions">
+        <button id="btnStart" class="primary" disabled>Start with camera</button>
+        <button id="btnDemo">Demo mode (hold Space to inhale)</button>
+        <button id="btnKey" class="ghost">API key</button>
+        <button id="btnHow" class="ghost">How it works</button>
+      </div>
+      <p id="homeStatus" class="status" aria-live="polite"></p>
+    </div>
+
+    <div id="panelKey" class="panel hidden">
+      <h2>Presage API key</h2>
+      <p>Paste the key from your Presage developer portal. It is stored only in this app's
+      local storage on this computer, and you can replace it here any time.</p>
+      <input id="keyInput" type="password" spellcheck="false" placeholder="your key" autocomplete="off" />
+      <div class="actions">
+        <button id="btnKeySave" class="primary">Save key</button>
+        <button id="btnKeyCancel" class="ghost">Back</button>
+      </div>
+      <p class="status">No key yet? Get one free at physiology.presagetech.com, or use Demo mode.</p>
+    </div>
+
+    <div id="panelHow" class="panel hidden">
+      <h2>How it works</h2>
+      <p>Tidebreath uses the Presage SmartSpectra SDK to measure breathing from your webcam:
+      the chest breathing trace steers the submarine, and your breathing rate sets how calm
+      the water is. If pulse and HRV are available on your computer, they add a whale
+      heartbeat and clearer water — the game is fully playable on breathing alone.</p>
+      <p>Camera consent is asked before every camera session. Frames are measured on-device
+      by the SDK; this app records nothing, uploads nothing, and keeps only your best score
+      and settings in local storage. SDK telemetry is switched off. The SDK does contact
+      Presage to validate your key, count credits, and fetch its encrypted measurement
+      model. Readings are wellness estimates for a game, never diagnosis or treatment.</p>
+      <div class="actions"><button id="btnHowBack" class="primary">Back</button></div>
+    </div>
+
+    <div id="panelEnd" class="panel hidden">
+      <h2 id="endTitle">Dive complete</h2>
+      <div id="endStats" class="end-stats"></div>
+      <div class="actions">
+        <button id="btnAgain" class="primary">Dive again</button>
+        <button id="btnHome" class="ghost">Home</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="signals" aria-label="Live signals">
+    <div class="preview-wrap">
+      <video id="preview" autoplay muted playsinline></video>
+      <span id="previewLabel">camera off</span>
+    </div>
+    <div class="signal-grid">
+      <div><span class="hud-label">Breath</span><strong id="sigRate">--</strong><small>/min</small></div>
+      <div><span class="hud-label">Phase</span><strong id="sigPhase">—</strong></div>
+      <div><span class="hud-label">Pulse</span><strong id="sigPulse">--</strong><small>bpm</small></div>
+      <div><span class="hud-label">HRV</span><strong id="sigHrv">--</strong><small>ms</small></div>
+    </div>
+    <canvas id="trace" width="300" height="64" aria-label="Breathing trace"></canvas>
+    <div class="signal-grid">
+      <div><span class="hud-label">Arterial trace</span><strong id="sigArt">--</strong><small>uncalibrated</small></div>
+    </div>
+    <canvas id="artTrace" width="300" height="40" aria-label="Arterial pressure trace"></canvas>
+    <p id="signalStatus" class="status" aria-live="polite">Waiting to start.</p>
+    <div class="toggles">
+      <label><input type="checkbox" id="optInvert" /> Invert breath</label>
+      <label><input type="checkbox" id="optContrast" /> High contrast</label>
+      <label><input type="checkbox" id="optMotion" /> Reduced motion</label>
+    </div>
+    <div class="actions vertical">
+      <button id="btnStop" class="ghost" disabled>Stop</button>
+    </div>
+    <p class="fineprint">Best score: <strong id="bestScore">0</strong> · Hands-free by design.
+    Demo mode: hold <kbd>Space</kbd> or press-and-hold the scene to inhale.</p>
+  </aside>
+</main>
+
+<script src="src/game-core.js"></script>
+<script src="src/sdk.bundle.js"></script>
+<script src="src/renderer.js"></script>
+</body>
+</html>
